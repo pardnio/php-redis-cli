@@ -3,6 +3,9 @@
 > [!NOTE]
 > この README は [SKILL](https://github.com/agenvoy/skill-readme-generate) によって生成されました。
 
+> [!WARNING]
+> **2026-10-30 にアーカイブしました。** php-redis-cli の保守は終了しています。最終リリースは `v1.0.0` です。`composer require pardnchiu/redis-cli` は引き続き利用できますが、新機能、バグ修正、セキュリティ更新は公開されず、issue と pull request も受け付けません。
+
 ***
 
 <p align="center">
