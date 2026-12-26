@@ -1,6 +1,6 @@
 # php-redis-cli - Documentation
 
-Last updated: 2026-10-25
+Last updated: 2026-12-26
 
 > Back to [README](../README.md)
 
@@ -27,6 +27,8 @@ cd php-redis-cli
 composer install
 ```
 
+Composer reports the package as abandoned and still installs it.
+
 The package maps `pardnchiu\` to `src/` via PSR-4.
 
 ## Configuration
@@ -45,7 +47,9 @@ REDIS_PORT=6379
 REDIS_PASSWORD=your_password
 ```
 
-Fixed behavior: `pconnect` with a 2.5-second timeout, `SELECT 0` after connecting, and `close()` on destruct.
+The values are read from `$_ENV`. PHP's bundled `php.ini` files leave it empty, and the defaults are then used without a message; set `variables_order = "EGPCS"` or load a `.env` file with a library such as phpdotenv.
+
+Fixed behavior: a 2.5-second connection timeout, `SELECT 0` after connecting, and `close()` on destruct, so each `RDB` object opens its own connection. Create one per request and share it.
 
 ## Usage
 
@@ -68,7 +72,7 @@ $redis->incr(0, "page_views");
 
 ### Advanced: Graceful Degradation
 
-Methods never throw on connection failure; use `isConnected()` and the returned defaults to decide when to fall back to another source.
+Methods do not throw when the connection cannot be opened; use `isConnected()` and the returned defaults to decide when to fall back to another source. If Redis stops after `RDB` has connected, the next call throws `RedisException`.
 
 ```php
 <?php
@@ -124,13 +128,13 @@ $common = $redis->sinter(0, ["tags:a", "tags:b"]);
 
 ## API Reference
 
-The first argument `$db` of every method is the database index, selected with `SELECT $db` before the command runs. Without a connection, each method returns the value in the Default column.
+The first argument `$db` of every method is the database index, selected with `SELECT $db` before the command runs. Without a connection, each method returns the value in the Default column. Pass only numbers that exist on the server (`0` to `15` by default): when `SELECT` fails, the command still runs in the previously selected database.
 
 ### Connection
 
 | Method | Signature | Default | Description |
 |--------|-----------|---------|-------------|
-| Constructor | `__construct()` | - | Opens a persistent connection from env vars; failures only go to `error_log` |
+| Constructor | `__construct()` | - | Opens a connection from env vars; failures only go to `error_log` |
 | `isConnected` | `isConnected(): bool` | - | Whether a connection is held |
 | `info` | `info(): ?array` | `null` | `INFO` |
 

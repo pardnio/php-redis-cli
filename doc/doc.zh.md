@@ -1,6 +1,6 @@
 # php-redis-cli - 技術文件
 
-最後更新：2026-10-25
+最後更新：2026-12-26
 
 > 返回 [README](./README.zh.md)
 
@@ -27,6 +27,8 @@ cd php-redis-cli
 composer install
 ```
 
+Composer 會提示這個套件已標為 abandoned，但仍會完成安裝。
+
 套件以 PSR-4 將 `pardnchiu\` 對應至 `src/`。
 
 ## 設定
@@ -45,7 +47,9 @@ REDIS_PORT=6379
 REDIS_PASSWORD=your_password
 ```
 
-固定行為：`pconnect` 逾時 2.5 秒、連線後先 `SELECT 0`，物件解構時呼叫 `close()`。
+這些值讀自 `$_ENV`。PHP 隨附的 `php.ini` 不會填入它，這時會直接使用預設值，不會有任何提示；請設定 `variables_order = "EGPCS"`，或以 phpdotenv 等函式庫載入 `.env` 檔。
+
+固定行為：連線逾時 2.5 秒、連線後先 `SELECT 0`，物件解構時呼叫 `close()`，因此每個 `RDB` 物件都會開啟自己的連線。每次請求建立一個並共用即可。
 
 ## 使用方式
 
@@ -68,7 +72,7 @@ $redis->incr(0, "page_views");
 
 ### 進階：降級處理
 
-方法不會因連線失敗拋出例外，以 `isConnected()` 與回傳的預設值判斷是否需要改走其他資料來源。
+無法建立連線時方法不會拋出例外，以 `isConnected()` 與回傳的預設值判斷是否需要改走其他資料來源。若 Redis 在 `RDB` 連上之後才停止，下一次呼叫會拋出 `RedisException`。
 
 ```php
 <?php
@@ -124,13 +128,13 @@ $common = $redis->sinter(0, ["tags:a", "tags:b"]);
 
 ## API 參考
 
-所有方法第一個參數 `$db` 為資料庫編號，執行前會 `SELECT $db`。未連線時回傳「預設值」欄位的值。
+所有方法第一個參數 `$db` 為資料庫編號，執行前會 `SELECT $db`。未連線時回傳「預設值」欄位的值。請只傳入伺服器上存在的編號（預設為 `0` 到 `15`）：`SELECT` 失敗時，指令仍會在先前選擇的資料庫執行。
 
 ### 連線
 
 | 方法 | 簽章 | 預設值 | 說明 |
 |------|------|--------|------|
-| 建構子 | `__construct()` | - | 依環境變數建立持久連線，失敗僅寫 `error_log` |
+| 建構子 | `__construct()` | - | 依環境變數建立連線，失敗僅寫 `error_log` |
 | `isConnected` | `isConnected(): bool` | - | 是否持有連線 |
 | `info` | `info(): ?array` | `null` | `INFO` |
 
